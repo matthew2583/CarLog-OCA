@@ -1,0 +1,23 @@
+name: Reusable Deploy Stub
+
+on:
+  workflow_call:
+    inputs:
+      env:
+        required: true
+        type: string
+      image_name:
+        required: false
+        type: string
+        default: carlog-app
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.env }}
+    steps:
+      - name: Deploy stub
+        env:
+          DEPLOY_ENV: ${{ inputs.env }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+        run: echo "Deploying $IMAGE_NAME:${GITHUB_SHA::7} to $DEPLOY_ENV"

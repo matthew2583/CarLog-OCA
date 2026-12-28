@@ -1,0 +1,43 @@
+name: Reusable Notify
+
+on:
+  workflow_call:
+    inputs:
+      status:
+        required: true
+        type: string
+      results:
+        required: true
+        type: string
+      image_name:
+        required: false
+        type: string
+        default: carlog-app
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send Telegram notification
+        uses: appleboy/telegram-action@v1
+        with:
+          to: ${{ secrets.TELEGRAM_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          format: markdown
+          message: |
+            ${{ inputs.status }} — `${{ github.repository }}`
+            *Branch:* `${{ github.ref_name }}` | *Commit:* `${{ github.sha }}`
+            *Jobs:* ${{ inputs.results }}
+            [Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+
+      - name: Write summary
+        env:
+          STATUS: ${{ inputs.status }}
+          RESULTS: ${{ inputs.results }}
+          IMAGE_NAME: ${{ inputs.image_name }}
+        run: |
+          {
+            echo "$STATUS — \`$GITHUB_REPOSITORY\`"
+            echo "- Version: \`$IMAGE_NAME:${GITHUB_SHA::7}\`"
+            echo "- Jobs: \`$RESULTS\`"
+          } >> "$GITHUB_STEP_SUMMARY"
