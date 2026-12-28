@@ -24,4 +24,5 @@ __pycache__
 **/__pycache__
 *.pyc
 .ruff_cache
+.github
 Отчеты/

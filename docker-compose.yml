@@ -20,6 +20,7 @@ services:
       - carlog_net
 
   app:
+    image: ${APP_IMAGE:-carlog-app:latest}
     build: .
     restart: unless-stopped
     environment:
