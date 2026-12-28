@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:latest
+    hostname: database_host
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-carlog}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-carlog123}
+      POSTGRES_DB: ${POSTGRES_DB:-carlog}
+    expose:
+      - "5432"
+    volumes:
+      - /var/docker-db-lab:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    networks:
+      - carlog_net
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-carlog}:${POSTGRES_PASSWORD:-carlog123}@database_host:5432/${POSTGRES_DB:-carlog}
+      JWT_SECRET: ${JWT_SECRET:-secret}
+      TOKEN_TTL_MIN: ${TOKEN_TTL_MIN:-60}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "127.0.0.1:80:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - carlog_net
+
+networks:
+  carlog_net:
+    driver: bridge
