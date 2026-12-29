@@ -10,6 +10,17 @@ env:
   IMAGE_TAR: carlog-image.tar
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Ruff lint
+        uses: astral-sh/ruff-action@v3
+        with:
+          args: "check --output-format=github"
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -51,6 +62,32 @@ jobs:
             "$IMAGE_NAME:${GITHUB_SHA::7}" \
             python -c "import main; print('OK:', main.app.title)"
 
+  test:
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'pull_request' || (github.ref_name != 'master' && github.ref_name != 'main')
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: carlog-image
+
+      - name: Run pytest
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-secret' }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://ci:ci@localhost:5432/carlog' }}
+        run: |
+          docker load -i "$IMAGE_TAR"
+          docker run --rm -u 0 \
+            -e JWT_SECRET \
+            -e DATABASE_URL \
+            -v "$PWD/tests:/srv/tests:ro" \
+            "$IMAGE_NAME:${GITHUB_SHA::7}" \
+            sh -c "pip --python /srv/.venv/bin/python install --no-cache-dir -q pytest && python -m pytest -v"
+
   deploy-stub:
     needs: verify
     strategy:
@@ -83,11 +120,11 @@ jobs:
           docker compose -p carlog ps
 
   notify:
-    needs: [build, verify, deploy-stub, deploy-vm]
+    needs: [lint, build, verify, test, deploy-stub, deploy-vm]
     if: always()
     uses: ./.github/workflows/reusable-notify.yml
     with:
       image_name: carlog-app
       status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && '*FAILED*' || '*SUCCESS*' }}
-      results: build=${{ needs.build.result }}, verify=${{ needs.verify.result }}, stub=${{ needs.deploy-stub.result }}, vm=${{ needs.deploy-vm.result }}
+      results: lint=${{ needs.lint.result }}, build=${{ needs.build.result }}, verify=${{ needs.verify.result }}, test=${{ needs.test.result }}, stub=${{ needs.deploy-stub.result }}, vm=${{ needs.deploy-vm.result }}
     secrets: inherit

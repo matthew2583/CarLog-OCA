@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from pydantic import BaseModel, Field, field_validator
@@ -24,7 +24,7 @@ class Car(BaseModel):
     @field_validator("year")
     @classmethod
     def year_in_range(cls, v: int | None):
-        max_year = date.today().year + 1
+        max_year = datetime.now(UTC).date().year + 1
         if v is not None and not (MIN_YEAR <= v <= max_year):
             raise ValueError(f"год должен быть от {MIN_YEAR} до {max_year}")
         return v
@@ -40,7 +40,7 @@ class Record(BaseModel):
     @field_validator("date")
     @classmethod
     def not_in_future(cls, v: date):
-        if v > date.today():
+        if v > datetime.now(UTC).date():
             raise ValueError("дата не может быть в будущем")
         return v
 

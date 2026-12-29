@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, FastAPI, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from auth_service.auth import create_token, hash_password, verify_password
 from auth_service.models import Credentials

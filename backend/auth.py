@@ -1,4 +1,5 @@
 import logging
+from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException
@@ -11,7 +12,9 @@ log = logging.getLogger("carlog.auth")
 bearer = HTTPBearer(auto_error=True)
 
 
-def current_user_id(creds: HTTPAuthorizationCredentials = Depends(bearer)):
+def current_user_id(
+    creds: Annotated[HTTPAuthorizationCredentials, Depends(bearer)],
+):
     try:
         payload = jwt.decode(creds.credentials, config.JWT_SECRET, algorithms=["HS256"])
     except jwt.PyJWTError as e:
