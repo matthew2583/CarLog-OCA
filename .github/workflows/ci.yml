@@ -4,12 +4,42 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
 
 env:
   IMAGE_NAME: carlog-app
   IMAGE_TAR: carlog-image.tar
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            app:
+              - "backend/**"
+              - "auth_service/**"
+              - "common/**"
+              - "frontend/**"
+              - "alembic/**"
+              - "tests/**"
+              - "main.py"
+              - "Dockerfile"
+              - "docker-compose.yml"
+              - "pyproject.toml"
+              - "poetry.lock"
+              - ".github/workflows/**"
+
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -57,6 +87,13 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    needs: changes
+    if: |
+      !cancelled() && (
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'schedule' ||
+        (needs.changes.result == 'success' && needs.changes.outputs.app == 'true')
+      )
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -124,6 +161,7 @@ jobs:
 
   deploy-stub:
     needs: verify
+    if: github.event_name != 'schedule' && vars.ENABLE_DEPLOY != 'false'
     strategy:
       matrix:
         env: [dev, test, prod]
@@ -135,6 +173,7 @@ jobs:
   deploy-vm:
     runs-on: self-hosted
     needs: verify
+    if: github.ref_name == 'main' && github.event_name != 'schedule' && vars.ENABLE_DEPLOY != 'false'
     environment: vm-prod
     steps:
       - name: Checkout code
