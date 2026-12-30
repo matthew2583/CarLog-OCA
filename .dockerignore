@@ -26,4 +26,6 @@ __pycache__
 .ruff_cache
 .github
 tests
+.pytest_cache
+docs
 Отчеты/

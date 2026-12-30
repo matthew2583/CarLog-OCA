@@ -3,3 +3,6 @@ __pycache__/
 .env
 .ruff_cache
 Отчеты/
+docs/node_modules/
+docs/build/
+docs/.docusaurus/
