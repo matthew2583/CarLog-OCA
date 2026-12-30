@@ -5,9 +5,9 @@ const config = {
   title: 'CarLog',
   tagline: 'Приложение для учёта расходов на автомобиль',
   url: 'https://matthew2583.github.io',
-  baseUrl: '/CarLog-Docker/',
+  baseUrl: '/CarLog-OCA/',
   organizationName: 'matthew2583',
-  projectName: 'CarLog-Docker',
+  projectName: 'CarLog-OCA',
   trailingSlash: false,
   onBrokenLinks: 'throw',
 
@@ -40,7 +40,7 @@ const config = {
           label: 'Документация',
         },
         {
-          href: 'https://github.com/matthew2583/CarLog-Docker',
+          href: 'https://github.com/matthew2583/CarLog-OCA',
           label: 'GitHub',
           position: 'right',
         },
@@ -48,7 +48,7 @@ const config = {
     },
     footer: {
       style: 'dark',
-      copyright: 'CarLog-Docker — документация собрана на Docusaurus',
+      copyright: 'CarLog-OCA — документация собрана на Docusaurus',
     },
   },
 };
